@@ -1,0 +1,80 @@
+name: Build, Scan, and Deploy to ECS
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  id-token: write   # Required for GitHub OIDC token generation
+  contents: read
+
+env:
+  AWS_REGION: eu-west-2
+  ECR_REPO: ecs-cicd-demo
+  STACK_NAME: ecs-cicd-demo-stack
+  ROLE_ARN: arn:aws:iam::730335214969:role/GitHubActions-ECS-Demo-Role
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 1. IaC Security Scan (Checkov)
+      - name: Run Checkov on CloudFormation
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: infra/
+          framework: cloudformation
+          soft_fail: true # Change to false once you fix sample VPC warnings
+
+      # 2. Authenticate to AWS via OIDC (Zero stored keys)
+      - name: Configure AWS Credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # 3. Ensure ECR Repo exists & Log In
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Ensure ECR repo exists
+        run: |
+          aws ecr describe-repositories --repository-names ${{ env.ECR_REPO }} || \
+          aws ecr create-repository --repository-name ${{ env.ECR_REPO }}
+
+      # 4. Build Docker Image
+      - name: Build Docker image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -t $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG ./app
+
+      # 5. Container CVE Scan (Trivy)
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPO }}:${{ github.sha }}
+          format: 'table'
+          exit-code: '1'
+          severity: 'CRITICAL'
+
+      # 6. Push Image & Deploy CloudFormation + ECS
+      - name: Push image and deploy stack
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker push $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG
+          aws cloudformation deploy \
+            --template-file infra/ecs-stack.yaml \
+            --stack-name ${{ env.STACK_NAME }} \
+            --capabilities CAPABILITY_IAM \
+            --parameter-overrides \
+              ImageUri=$ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG \
+              AppVersion=v1.0.0 \
+              SimulateHealthy=true

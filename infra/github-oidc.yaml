@@ -1,0 +1,44 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: GitHub OIDC Provider and IAM Role for ECS CI/CD
+
+Parameters:
+  GitHubOrg:
+    Type: String
+    Description: Your GitHub username or organization
+  RepoName:
+    Type: String
+    Description: Your GitHub repository name (e.g. ecs-oidc-circuitbreaker-demo)
+
+Resources:
+  GitHubOIDCProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://githubusercontent.com
+      ClientIdList:
+        - ://amazonaws.com
+      ThumbprintList:
+        - 6938fd4d98bab03faadb97b34396831e3780aea1
+
+  GitHubActionsDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: GitHubActions-ECS-Demo-Role
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOIDCProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                ://githubusercontent.com:aud: ://amazonaws.com
+              StringLike:
+                ://githubusercontent.com:sub: !Sub "repo:${GitHubOrg}/${RepoName}:*"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AdministratorAccess # Scoped to Admin for quick lab setup; tighten in prod
+
+Outputs:
+  DeployRoleArn:
+    Value: !GetAtt GitHubActionsDeployRole.Arn
+    Description: Copy this ARN into your GitHub workflow
