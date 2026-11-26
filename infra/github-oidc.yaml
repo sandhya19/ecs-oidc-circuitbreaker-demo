@@ -13,9 +13,9 @@ Resources:
   GitHubOIDCProvider:
     Type: AWS::IAM::OIDCProvider
     Properties:
-      Url: https://githubusercontent.com
+      Url: https://token.actions.githubusercontent.com
       ClientIdList:
-        - ://amazonaws.com
+        - sts.amazonaws.com
       ThumbprintList:
         - 6938fd4d98bab03faadb97b34396831e3780aea1
 
@@ -32,9 +32,9 @@ Resources:
             Action: sts:AssumeRoleWithWebIdentity
             Condition:
               StringEquals:
-                ://githubusercontent.com:aud: ://amazonaws.com
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
               StringLike:
-                ://githubusercontent.com:sub: !Sub "repo:${GitHubOrg}/${RepoName}:*"
+                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubOrg}/${RepoName}:*"
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/AdministratorAccess # Scoped to Admin for quick lab setup; tighten in prod
 
