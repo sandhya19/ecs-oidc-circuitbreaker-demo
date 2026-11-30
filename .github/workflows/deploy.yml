@@ -16,6 +16,7 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment: demo
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -44,16 +45,15 @@ jobs:
       # 4. Build Docker Image
       - name: Build Docker image
         env:
-          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          docker build -t $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG ./app
+          docker build -t $ECR_REPO:$IMAGE_TAG ./app
 
       # 5. Container CVE Scan (Trivy)
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPO }}:${{ github.sha }}
+          image-ref: ${{ env.ECR_REPO }}:${{ github.sha }}
           format: 'table'
           exit-code: '1'
           severity: 'CRITICAL'
@@ -64,6 +64,7 @@ jobs:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
+          docker tag $ECR_REPO:$IMAGE_TAG $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG
           docker push $ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG
           aws cloudformation deploy \
             --template-file infra/ecs-stack.yaml \
