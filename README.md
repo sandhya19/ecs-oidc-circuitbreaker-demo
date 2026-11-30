@@ -84,14 +84,22 @@ aws cloudformation describe-stacks \
 ```
 
 ### 3. Configure & Push the Pipeline
-1. Update `ROLE_ARN` and `AWS_REGION` in `.github/workflows/deploy.yml`.
-2. Push to `main`:
+1. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add the two outputs from the bootstrap stack:
+   - `AWS_ROLE_ARN`: the `DeployRoleArn` output.
+   - `CFN_EXECUTION_ROLE_ARN`: the `CloudFormationExecutionRoleArn` output.
+   These ARNs contain your AWS account ID and are deliberately kept out of the repository.
+2. Ensure the `ecs-cicd-demo` ECR repository exists. If the earlier workflow has not already created it, create it once from your terminal:
+   ```bash
+   aws ecr create-repository --repository-name ecs-cicd-demo --image-scanning-configuration scanOnPush=true
+   ```
+3. Update `AWS_REGION` in `.github/workflows/deploy.yml` if needed.
+4. Push to `main`:
    ```bash
    git add .
    git commit -m "Deploy v1.0.0 with OIDC, Checkov, Trivy, and ECS Circuit Breaker"
    git push -u origin main
    ```
-3. Once the GitHub Actions workflow completes (~3–5 minutes), fetch your Application Load Balancer URL and verify `v1.0.0` is running:
+5. Once the GitHub Actions workflow completes (~3–5 minutes), fetch your Application Load Balancer URL and verify `v1.0.0` is running:
    ```bash
    ALB_URL=\$(aws cloudformation describe-stacks \
      --stack-name ecs-cicd-demo-stack \

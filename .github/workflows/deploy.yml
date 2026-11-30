@@ -12,7 +12,6 @@ env:
   AWS_REGION: eu-west-2
   ECR_REPO: ecs-cicd-demo
   STACK_NAME: ecs-cicd-demo-stack
-  ROLE_ARN: arn:aws:iam::730335214969:role/GitHubActions-ECS-Demo-Role
 
 jobs:
   deploy:
@@ -34,18 +33,13 @@ jobs:
       - name: Configure AWS Credentials via OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ env.ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       # 3. Ensure ECR Repo exists & Log In
       - name: Login to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
-
-      - name: Ensure ECR repo exists
-        run: |
-          aws ecr describe-repositories --repository-names ${{ env.ECR_REPO }} || \
-          aws ecr create-repository --repository-name ${{ env.ECR_REPO }}
 
       # 4. Build Docker Image
       - name: Build Docker image
@@ -74,6 +68,7 @@ jobs:
           aws cloudformation deploy \
             --template-file infra/ecs-stack.yaml \
             --stack-name ${{ env.STACK_NAME }} \
+            --role-arn ${{ secrets.CFN_EXECUTION_ROLE_ARN }} \
             --capabilities CAPABILITY_IAM \
             --parameter-overrides \
               ImageUri=$ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG \
