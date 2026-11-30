@@ -16,7 +16,6 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: demo
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

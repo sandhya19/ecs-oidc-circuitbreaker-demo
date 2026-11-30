@@ -84,7 +84,7 @@ aws cloudformation describe-stacks \
 ```
 
 ### 3. Configure & Push the Pipeline
-1. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add the two outputs from the bootstrap stack:
+1. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add the two outputs from the bootstrap stack as repository secrets:
    - `AWS_ROLE_ARN`: the `DeployRoleArn` output.
    - `CFN_EXECUTION_ROLE_ARN`: the `CloudFormationExecutionRoleArn` output.
    These ARNs contain your AWS account ID and are deliberately kept out of the repository.
