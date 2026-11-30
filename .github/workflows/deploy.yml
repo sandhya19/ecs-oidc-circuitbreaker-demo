@@ -73,5 +73,5 @@ jobs:
             --capabilities CAPABILITY_NAMED_IAM \
             --parameter-overrides \
               ImageUri=$ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG \
-              AppVersion=v2.0.0 \
-              SimulateHealthy=false
+              AppVersion=v1.0.0 \
+              SimulateHealthy=true
