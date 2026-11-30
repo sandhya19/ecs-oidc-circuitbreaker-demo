@@ -47,12 +47,13 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           docker build -t $ECR_REPO:$IMAGE_TAG ./app
+          docker save --output /tmp/$ECR_REPO-$IMAGE_TAG.tar $ECR_REPO:$IMAGE_TAG
 
       # 5. Container CVE Scan (Trivy)
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@master
         with:
-          image-ref: ${{ env.ECR_REPO }}:${{ github.sha }}
+          input: /tmp/${{ env.ECR_REPO }}-${{ github.sha }}.tar
           format: 'table'
           exit-code: '1'
           severity: 'CRITICAL'
