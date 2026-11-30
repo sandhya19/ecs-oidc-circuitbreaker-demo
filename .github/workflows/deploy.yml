@@ -70,7 +70,7 @@ jobs:
             --template-file infra/ecs-stack.yaml \
             --stack-name ${{ env.STACK_NAME }} \
             --role-arn ${{ secrets.CFN_EXECUTION_ROLE_ARN }} \
-            --capabilities CAPABILITY_IAM \
+            --capabilities CAPABILITY_NAMED_IAM \
             --parameter-overrides \
               ImageUri=$ECR_REGISTRY/$ECR_REPO:$IMAGE_TAG \
               AppVersion=v2.0.0 \
